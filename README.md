@@ -1,76 +1,63 @@
-# Documentation: AVL Tree implementation in C++
+# AVL tree in C++11
 
-## Intro.
+A header-only ordered set that keeps its height logarithmic as keys are inserted and removed. Each update records its search path on a stack and walks back up the tree, rotating unbalanced subtrees. The tree caches its smallest and largest nodes.
 
-This library can be used without relying on the standard library on anything but the error classes (`std::exception`).
+[Tree and rotations](AVLTree.h) · [Custom comparator example](example.cpp) · [Tests](tests/tree.cpp)
 
-This tree by default makes comparisons between `DATA_t` elements using the `<` and the `>` operators, if theres another way you would like to compare them, create a function of this signature
-```C++
-Comparison (*ComparisonFunc)(const DATA_t &, const DATA_t &)
+## Try it
+
+Keep `AVLTree.h`, `AVLUtility.h` and `Stack.h` together. Save the following as `demo.cpp` beside them.
+
+```cpp
+#include "AVLTree.h"
+#include <iostream>
+
+int main()
+{
+    avl::Tree<int> keys;
+    for (int n : {30, 10, 20, 40})
+        keys.insert(n);
+    keys.remove(30);
+
+    keys.in_order_traversal([](int n) { std::cout << n << ' '; });
+    std::cout << '\n' << keys.find(20) << '\n';
+}
 ```
-where the `Comparison` enum is 
-```C++
-enum class Comparison {
-    less    = 0,
-    equal   = 1,
-    greater = 2
-};
+
+```sh
+c++ -std=c++11 demo.cpp -o demo
+./demo
 ```
 
-## (Public) Methods 
+```text
+10 20 40
+20
+```
 
-### `Tree()`:
+Inserting 20 triggers a left-right rotation. The node containing 20 becomes the root, with 10 on its left and 30 on its right.
 
-an argument-less constructor that creates an empty tree. Time Complexity: $O(1)$.
+## Operations
 
-### `~Tree()`:
+| Method | Time | Behavior |
+| --- | --- | --- |
+| `insert(key)` | O(log n) | Throws `ElementAlreadyExistsException` for a duplicate. |
+| `remove(key)`, `find(key)` | O(log n) | Throw `NoSuchElementException` for a missing key. |
+| `getMin()`, `getMax()` | O(1) | Return a const reference. An empty tree throws `NoSuchElementException`. |
+| `size()`, `isEmpty()` | O(1) | Inspect the number of stored keys. |
+| `in_order_traversal(fn)`, `reverse_in_order_traversal(fn)` | O(n) | Visit each key in ascending or descending order. |
+| `clear()` | O(n) | Free every node and reset the tree. |
 
-a destructor. Time Complexity: $O(n)$.
+The two exception classes are nested in the tree type, for example `avl::Tree<int>::NoSuchElementException`. Pass trees by reference. The tree owns its nodes and does not implement a deep copy. Do not change the ordering of keys inside a traversal callback.
 
-### `insert(const DATA_t &data)`:
+The default comparator uses `<` and `>`. To define another order, supply a function that takes two const references and returns `avl::Comparison::less`, `equal` or `greater`. The [alphabet example](example.cpp) demonstrates the signature.
 
-inserts the argument into the tree. Time Complexity: $\theta(log\,n)$. Beware, it will throw an `ElementAlreadyExistsException` error if element was already in.
+## Run the checks
 
-### `remove(const DATA_t &data)`:
+```sh
+c++ -std=c++11 -I. tests/tree.cpp -o tree-tests
+./tree-tests
+c++ -std=c++11 example.cpp -o example
+./example | diff - example.exe.output
+```
 
-removes the argument from the tree. Time Complexity: $\theta(log\,n)$. Beware, it will throw an `NoSuchElementException` error if element wasn't already in.
-
-### `isEmpty()`:
-
-return `true` if the tree is empty. Time Complexity: $O(1)$.
-
-### `size()`:
-
-returns the number of elements in the tree. Time Complexity: $O(1)$.
-
-### `find(const DATA_t &data)`:
-
-takes in an element and looks for the same element in the tree by using the `=` operator. Time Complexity: $O(log\,n)$. Beware, this methods throws a `NoSuchElementException` error if no such element is found.
-
-### `getMin()`:
-
-return the minimum element in the tree. Time Complexity: $O(1)$. Beware, this methods throws a `NoSuchElementException` error if no such element is found.
-
-### `getMax()`:
-
-return the maximum element in the tree. Time Complexity: $O(1)$. Beware, this methods throws a `NoSuchElementException` error if no such element is found.
-
-### `in_order_traversal(FunctionObject do_something)`:
-
-if the tree is empty then the function returns `false`, otherwise it take in as an argument a function object (or a function pointer) that takes in as an argument `DATA_t` and performs an operation on it, this will be done in-order. Time Complexity: $O(n)$. Space Complexity: $O(log\,n)$. Beware, if you change the data in a way that causes the comparison between the elements to change this will cause undefined behavior.
-
-### `reverse_in_order_traversal_aux_recursive(FunctionObject do_something)`:
-
-if the tree is empty then the function returns `false`, otherwise it take in as an argument a function object (or a function pointer) that takes in as an argument `DATA_t` and performs an operation on it, this will be done like in-order but in reverse. Time Complexity: $O(n)$. Space Complexity: $O(log\,n)$. Beware, if you change the data in a way that causes the comparison between the elements to change this will cause undefined behavior.
-
-### `display()`:
-
-displays the tree in the terminal in a visual way. and displays the Word `Empty` in case the tree was empty.
-
-## Error classes
-
-all error classes are (publicly) inherited from `std::exception` from the standard library with the `what()` method implemented.
-
-`NoSuchElementException`
-
-`ElementAlreadyExistsException`
+The test runs 5,000 deterministic insert and remove attempts against `std::set`, comparing lookups, size, extrema and both traversals. It also checks exceptions, reuse after clearing and a descending comparator. Keep assertions enabled when running it.

@@ -163,39 +163,6 @@ namespace avl
             return size;
         }
 
-        // return ????????
-        Node **find_node(const DATA_t &data)
-        {
-            Node **temp = &__root;
-            while (*temp != nullptr)
-            {
-                Comparison result = ComparisonFunc(data, (*temp)->__data);
-                if (result == Comparison::less)
-                {
-                    temp = &((*temp)->__left);
-                }
-                else if (result == Comparison::greater)
-                {
-                    temp = &((*temp)->__right);
-                }
-                else
-                {
-                    return temp;
-                }
-            }
-            throw NoSuchElementException();
-        }
-
-        DATA_t &find_aux(const DATA_t &data)
-        {
-            Node *temp = *find_node(data);
-            if (temp == nullptr)
-            {
-                throw NoSuchElementException();
-            }
-            return temp->__data;
-        }
-
         Stack<Node *&> &find_path(const DATA_t &data, Stack<Node *&> &empty_path)
         {
             Node **temp = &__root;
@@ -536,7 +503,15 @@ namespace avl
     template <typename DATA_t, Comparison (*ComparisonFunc)(const DATA_t &, const DATA_t &)>
     const DATA_t &Tree<DATA_t, ComparisonFunc>::find(const DATA_t &data) const
     {
-        return find_aux(data);
+        const Node *node = __root;
+        while (node)
+        {
+            const Comparison order = ComparisonFunc(data, node->__data);
+            if (order == Comparison::equal)
+                return node->__data;
+            node = order == Comparison::less ? node->__left : node->__right;
+        }
+        throw NoSuchElementException();
     }
 
     template <typename DATA_t, Comparison (*ComparisonFunc)(const DATA_t &, const DATA_t &)>
@@ -546,7 +521,7 @@ namespace avl
         {
             throw NoSuchElementException();
         }
-        return findMin()->__data;
+        return __min_element->__data;
     }
 
     template <typename DATA_t, Comparison (*ComparisonFunc)(const DATA_t &, const DATA_t &)>
@@ -556,7 +531,7 @@ namespace avl
         {
             throw NoSuchElementException();
         }
-        return findMax()->__data;
+        return __max_element->__data;
     }
 
     template <typename DATA_t, Comparison (*ComparisonFunc)(const DATA_t &, const DATA_t &)>

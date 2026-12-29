@@ -1,6 +1,8 @@
 #ifndef _AVL_TREE_STACK_H_
 #define _AVL_TREE_STACK_H_
 
+#include <stdexcept>
+
 namespace avl
 {
     template <typename T>
